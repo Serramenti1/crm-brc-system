@@ -33,7 +33,7 @@
         $sezioneAttiva = 'ordini';
     }
 
-    if (request()->is('interventi*')) {
+        if (request()->is('assistenza*')) {
         $sezioneAttiva = 'assistenza';
     }
 
@@ -59,7 +59,7 @@
     <a href="/ordini/stato/preparazione_contratto" class="scheda {{ $sezioneAttiva == 'ordini' ? 'active' : '' }}">
         Ordini
     </a>
-    <a href="/interventi" class="scheda {{ $sezioneAttiva == 'assistenza' ? 'active' : '' }}">
+        <a href="/assistenza" class="scheda {{ $sezioneAttiva == 'assistenza' ? 'active' : '' }}">
         Assistenza
     </a>
     <a href="/impostazioni" class="scheda {{ $sezioneAttiva == 'impostazioni' ? 'active' : '' }}" title="Impostazioni">
@@ -227,10 +227,30 @@
 {{-- ===================================================== --}}
 
 @if($sezioneAttiva == 'assistenza')
+@php
+    try {
+        $conteggiAssistenza = \App\Models\InterventoAssistenza::selectRaw('stato, count(*) as n')
+            ->groupBy('stato')
+            ->pluck('n', 'stato');
+    } catch (\Throwable $e) {
+        $conteggiAssistenza = collect();
+    }
+
+    $statoAssistenzaCorrente = request()->route('stato')
+        ?? (isset($intervento) ? $intervento->stato : 'aperto');
+@endphp
 <div class="navbar-voci">
-    <a href="/interventi" class="btn {{ request()->is('interventi*') ? 'active' : '' }}">
-        Interventi
-    </a>
+    @foreach(\App\Models\InterventoAssistenza::STATI as $chiave => $etichetta)
+        <a href="/assistenza/stato/{{ $chiave }}"
+           class="btn {{ $statoAssistenzaCorrente == $chiave ? 'active' : '' }}">
+            {{ $etichetta }}
+            @if($chiave != 'chiuso' && ($conteggiAssistenza[$chiave] ?? 0) > 0)
+                <span style="background:red; color:white; padding:2px 6px; border-radius:10px; font-size:12px; margin-left:5px;">
+                    {{ $conteggiAssistenza[$chiave] }}
+                </span>
+            @endif
+        </a>
+    @endforeach
 </div>
 @endif
 
@@ -267,6 +287,7 @@
     <a href="/impostazioni/backup" class="btn {{ request()->is('impostazioni/backup*') ? 'active' : '' }}">
         Backup
     </a>
+
 </div>
 @endif
 

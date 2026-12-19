@@ -8,8 +8,14 @@
         <p style="color:green;">{{ session('success') }}</p>
     @endif
 
-    @if(session('error'))
+        @if(session('error'))
         <p style="color:red;">{{ session('error') }}</p>
+    @endif
+
+    @if($errors->any())
+        @foreach($errors->all() as $e)
+            <p style="color:red;">{{ $e }}</p>
+        @endforeach
     @endif
 
     <form method="GET" action="/ordini/archiviati" style="margin-bottom:15px;">
@@ -91,9 +97,14 @@
                         <a href="/ordini/{{ $ordine->id }}" class="btn btn-azione">
                             Apri
                         </a>
-                        <a href="/ordini/{{ $ordine->id }}/visualizza" class="btn btn-azione">
+                                                <a href="/ordini/{{ $ordine->id }}/visualizza" class="btn btn-azione">
                             Visualizza
                         </a>
+                        <button type="button"
+                                class="btn btn-azione"
+                                onclick="apriAssistenza({{ $ordine->id }}, @js($ordine->numero))">
+                            🛠 Assistenza
+                        </button>
                     </div>
                 </td>
 
@@ -112,7 +123,9 @@
     </table>
 
     <div style="margin-top:20px; display:flex; justify-content:center;">
-        {{ $ordini->links('pagination::bootstrap-4') }}
+                {{ $ordini->links('pagination::bootstrap-4') }}
     </div>
 
 </div>
+
+@include('assistenza._modale_crea')

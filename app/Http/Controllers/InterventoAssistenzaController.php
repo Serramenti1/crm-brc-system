@@ -12,8 +12,9 @@ class InterventoAssistenzaController extends Controller
     // =====================================================
     // LISTA PER STATO
     // =====================================================
-    public function index($stato = 'aperto')
+        public function index($stato = 'aperto')
     {
+
         if (!array_key_exists($stato, InterventoAssistenza::STATI)) {
             abort(404);
         }

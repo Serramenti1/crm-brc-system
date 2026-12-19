@@ -15,6 +15,7 @@ use App\Http\Controllers\RigaOrdineController;
 use App\Http\Controllers\RigaOrdineServizioController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\ImportaClientiController;
+use App\Http\Controllers\InterventoAssistenzaController;
 use App\Http\Controllers\RigaDettaglioOrdineController;
 
 Route::get('/', function () {
@@ -111,3 +112,22 @@ Route::get('/impostazioni/backup', [BackupController::class, 'index']);
 Route::post('/impostazioni/backup/crea', [BackupController::class, 'creaBackupCompleto']);
 Route::get('/impostazioni/margini', [ImpostazioneController::class, 'margini']);
 Route::post('/impostazioni/margini', [ImpostazioneController::class, 'updateMargini']);
+// =====================================================
+// ASSISTENZA
+// =====================================================
+Route::get('/ordini/{id}/righe-assistenza', [InterventoAssistenzaController::class, 'righeOrdine'])->whereNumber('id');
+Route::post('/ordini/{id}/assistenza', [InterventoAssistenzaController::class, 'store'])->whereNumber('id');
+
+Route::get('/assistenza', [InterventoAssistenzaController::class, 'index']);
+Route::get('/assistenza/stato/{stato}', [InterventoAssistenzaController::class, 'index']);
+Route::get('/assistenza/{id}', [InterventoAssistenzaController::class, 'show'])->whereNumber('id');
+
+Route::post('/assistenza/{id}/ricambi', [InterventoAssistenzaController::class, 'verificaRicambi'])->whereNumber('id');
+Route::post('/assistenza/{id}/ricambi-arrivati', [InterventoAssistenzaController::class, 'ricambiArrivati'])->whereNumber('id');
+Route::post('/assistenza/{id}/rivedi-ricambi', [InterventoAssistenzaController::class, 'rivediRicambi'])->whereNumber('id');
+Route::post('/assistenza/{id}/uscite', [InterventoAssistenzaController::class, 'aggiungiUscita'])->whereNumber('id');
+Route::post('/assistenza/{id}/uscite/aggiorna', [InterventoAssistenzaController::class, 'aggiornaUscite'])->whereNumber('id');
+Route::post('/assistenza/uscite/{uscitaId}/elimina', [InterventoAssistenzaController::class, 'eliminaUscita'])->whereNumber('uscitaId');
+Route::post('/assistenza/{id}/pagamento', [InterventoAssistenzaController::class, 'pagamento'])->whereNumber('id');
+Route::post('/assistenza/{id}/riapri', [InterventoAssistenzaController::class, 'riapri'])->whereNumber('id');
+Route::delete('/assistenza/{id}', [InterventoAssistenzaController::class, 'destroy'])->whereNumber('id');

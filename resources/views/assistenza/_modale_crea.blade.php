@@ -26,17 +26,19 @@
             <textarea name="descrizione" rows="3" maxlength="2000" required
                       style="width:100%;" placeholder="Es. la finestra del bagno non chiude bene"></textarea>
 
-            <div style="margin-top:12px;">
-                <strong>Garanzia</strong><br>
-                <label>
-                    <input type="radio" name="in_garanzia" value="1" checked> In garanzia
-                </label>
-                &nbsp;&nbsp;
-                <label>
-                    <input type="radio" name="in_garanzia" value="0"> Fuori garanzia (a pagamento)
-                </label>
+                        <div style="margin-top:12px;">
+                <strong>Garanzia</strong>
+                <div style="display:flex; gap:24px; margin-top:6px;">
+                    <label style="display:inline-flex; align-items:center; gap:6px; width:auto; margin:0; font-weight:normal; cursor:pointer;">
+                        <input type="radio" name="in_garanzia" value="1" checked style="width:auto; margin:0;">
+                        In garanzia
+                    </label>
+                    <label style="display:inline-flex; align-items:center; gap:6px; width:auto; margin:0; font-weight:normal; cursor:pointer;">
+                        <input type="radio" name="in_garanzia" value="0" style="width:auto; margin:0;">
+                        Fuori garanzia (a pagamento)
+                    </label>
+                </div>
             </div>
-
             <div style="margin-top:12px;">
                 <strong>A quali prodotti si riferisce?</strong>
                 <div id="assistenzaRighe" style="margin-top:6px; max-height:240px; overflow:auto;">
@@ -74,14 +76,21 @@ function apriAssistenza(ordineId, numeroOrdine) {
             }
 
             righe.forEach(function (riga) {
-                let label = document.createElement('label');
-                label.style.display = 'block';
+                                let label = document.createElement('label');
+                label.style.display = 'flex';
+                label.style.alignItems = 'center';
+                label.style.gap = '8px';
                 label.style.padding = '4px 0';
+                label.style.width = 'auto';
+                label.style.fontWeight = 'normal';
+                label.style.cursor = 'pointer';
 
                 let chk = document.createElement('input');
                 chk.type = 'checkbox';
                 chk.name = 'righe[]';
                 chk.value = riga.id;
+                chk.style.width = 'auto';
+                chk.style.margin = '0';
 
                 let testo = ' ' + riga.descrizione;
                 if (riga.quantita) {

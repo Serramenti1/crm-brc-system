@@ -16,21 +16,6 @@
         </div>
     @endif
 
-    {{-- FILTRO PER STATO --}}
-    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;">
-        @foreach(\App\Models\InterventoAssistenza::STATI as $chiave => $etichetta)
-            <a href="/assistenza/stato/{{ $chiave }}"
-               class="btn {{ $stato == $chiave ? 'active' : '' }}">
-                {{ $etichetta }}
-                @if(($conteggi[$chiave] ?? 0) > 0 && $chiave != 'chiuso')
-                    <span style="background:red; color:white; padding:2px 6px; border-radius:10px; font-size:12px; margin-left:5px;">
-                        {{ $conteggi[$chiave] }}
-                    </span>
-                @endif
-            </a>
-        @endforeach
-    </div>
-
     <h2 style="margin-bottom:10px;">{{ \App\Models\InterventoAssistenza::STATI[$stato] }}</h2>
 
     <table class="tabella-lista">
