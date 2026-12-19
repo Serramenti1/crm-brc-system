@@ -360,7 +360,7 @@ $nomeBase =
     $ordine->numero . '-' .
     $cliente . '-' .
     $commessa . '-' .
-    $fornitore . '-co';
+       $fornitore . '-co-' . time();
 
 $nomeFile = $nomeBase . '.pdf';
 
@@ -758,7 +758,7 @@ $nomeBase =
     $ordine->numero . '-' .
     $cliente . '-' .
     $commessa . '-' .
-    $tipoDocumento;
+    $tipoDocumento . '-' . time();
 
 $nomeFile = $nomeBase . '.pdf';
 
