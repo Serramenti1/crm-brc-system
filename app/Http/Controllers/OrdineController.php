@@ -279,9 +279,18 @@ foreach ($riga->servizi as $servizio) {
             $riga->co_ricevuta = $request->has('co_ricevuta') ? 1 : 0;
             $riga->in_produzione = $request->has('in_produzione') ? 1 : 0;
 
-            if (!$primaInProduzione && $riga->in_produzione) {
+                        if (!$primaInProduzione && $riga->in_produzione) {
                 $ultimoTipo = 'in_produzione';
                 $ultimoRigaId = $riga->id;
+            }
+
+            // Merce arrivata in anticipo / parziale: solo se arriva dal form stati
+            if ($request->has('gestione_merce')) {
+                $riga->merce_arrivata = $request->has('merce_arrivata') ? 1 : 0;
+                $riga->merce_parziale = $request->has('merce_parziale') ? 1 : 0;
+                $riga->note_merce = ($riga->merce_parziale && $request->filled('note_merce'))
+                    ? mb_substr(trim($request->note_merce), 0, 255)
+                    : null;
             }
         }
 

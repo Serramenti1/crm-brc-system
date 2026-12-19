@@ -918,7 +918,7 @@
 
         <br>
 
-        <label>
+                <label>
             <input type="checkbox"
                    class="chk-produzione"
                    name="in_produzione"
@@ -927,7 +927,41 @@
             In produzione
         </label>
 
-        <br><br>
+        <hr style="margin:8px 0; border:0; border-top:1px solid #ddd;">
+
+        <input type="hidden" name="gestione_merce" value="1">
+
+        <label>
+            <input type="checkbox"
+                   name="merce_arrivata"
+                   value="1"
+                   {{ $riga->merce_arrivata ? 'checked' : '' }}>
+            Merce arrivata
+        </label>
+
+        <br>
+
+        <label id="label_parziale_{{ $riga->id }}"
+               style="{{ $riga->merce_parziale ? 'color:#fd7e14; font-weight:bold;' : '' }}">
+            <input type="checkbox"
+                   name="merce_parziale"
+                   value="1"
+                   onchange="toggleNoteMerce({{ $riga->id }}, this)"
+                   {{ $riga->merce_parziale ? 'checked' : '' }}>
+            Parziale / mancanze
+        </label>
+
+        <div id="note_merce_box_{{ $riga->id }}"
+             style="{{ $riga->merce_parziale ? '' : 'display:none;' }} margin-top:6px;">
+            <input type="text"
+                   name="note_merce"
+                   value="{{ $riga->note_merce }}"
+                   placeholder="Es. manca la maniglia"
+                   maxlength="255"
+                   style="width:230px;">
+        </div>
+
+        <br>
 
         <button type="submit" class="btn btn-azione">
             Salva stati
