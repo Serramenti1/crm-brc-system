@@ -8,7 +8,7 @@
         'attesa_saldo_merce' => 'Ordini in attesa saldo merce',
         'programmare_posa' => 'Ordini da programmare posa',
         'concluso' => 'Posa in corso',
-        'archiviato' => 'Ordini archiviati',
+        'archiviato' => 'Conclusi attesa saldo',
     ];
 
     $statoCorrente = $stato ?? 'preparazione_contratto';
@@ -222,7 +222,7 @@
                     @elseif($ordine->stato == 'concluso')
                         Posa in corso
                     @elseif($ordine->stato == 'archiviato')
-                        Archiviato
+                        Conclusi attesa saldo
                     @else
                         {{ $ordine->stato }}
                     @endif
