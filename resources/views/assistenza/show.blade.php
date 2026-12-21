@@ -2,7 +2,7 @@
 
 @php
     $ordine = $intervento->ordine;
-    $commessa = optional($ordine)->commessa;
+    $commessa = $intervento->commessaTicket();
     $cliente = optional($commessa)->cliente;
     $nomeCliente = $cliente ? trim($cliente->cognome . ' ' . $cliente->nome) : '-';
     $stato = $intervento->stato;
@@ -15,6 +15,14 @@
 
     $eur = fn ($v) => number_format((float) $v, 2, ',', '.') . ' €';
     $num = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', ''), '0'), ',');
+    // ore decimali -> "2 h 40 min"
+    $fmtOre = function ($dec) {
+        $min = (int) round((float) $dec * 60);
+        $h = intdiv($min, 60);
+        $m = $min % 60;
+        if ($min === 0) { return '0'; }
+        return ($h ? $h . ' h' : '') . ($h && $m ? ' ' : '') . ($m ? $m . ' min' : '');
+    };
 
     $cardStyle = 'border:1px solid #ddd; border-radius:8px; padding:14px 16px; margin-bottom:16px; background:#fff;';
     $inputPiccolo = 'width:90px;';
@@ -81,6 +89,10 @@
         <div style="white-space:pre-line;">{{ $intervento->descrizione }}</div>
 
         <div style="margin-top:10px;"><strong>Prodotti interessati:</strong></div>
+        @if($intervento->righe->isEmpty() && $intervento->prodotti_testo)
+            <div style="white-space:pre-line; margin-top:4px;">{{ $intervento->prodotti_testo }}</div>
+            <div style="color:#999; margin-top:2px;">(commessa senza ordine: C.O. fornitore non disponibile)</div>
+        @endif
         <ul style="margin:4px 0 0 18px;">
             @foreach($intervento->righe as $riga)
                 <li style="margin-bottom:4px;">
@@ -352,16 +364,31 @@
                                            class="calc-ore" data-uscita="{{ $u->id }}">
                                 </div>
                                 <div style="padding-bottom:8px; color:#888;">×</div>
+                                @php
+                                    $minTot = (int) round((float) $u->ore * 60);
+                                    $oreH = intdiv($minTot, 60);
+                                    $oreM = (int) (round(($minTot % 60) / 5) * 5);
+                                    if ($oreM === 60) { $oreH++; $oreM = 0; }
+                                @endphp
                                 <div>
-                                    <div style="font-size:13px; color:#555; margin-bottom:3px;">Ore per operaio</div>
-                                    <input type="number" name="ore" min="0" max="99" step="0.25"
-                                           value="{{ (float) $u->ore ? $num($u->ore) : '' }}" style="{{ $inputPiccolo }}"
-                                           class="calc-ore" data-uscita="{{ $u->id }}">
+                                    <div style="font-size:13px; color:#555; margin-bottom:3px;">Tempo per operaio</div>
+                                    <div style="display:flex; align-items:center; gap:6px;">
+                                        <input type="number" name="ore_h" min="0" max="99" step="1"
+                                               value="{{ $oreH ?: '' }}" placeholder="0" style="width:70px;"
+                                               class="calc-ore" data-uscita="{{ $u->id }}">
+                                        <span>h</span>
+                                        <select name="ore_m" class="calc-ore" data-uscita="{{ $u->id }}" style="width:80px;">
+                                            @for($m = 0; $m < 60; $m += 5)
+                                                <option value="{{ $m }}" {{ $oreM === $m ? 'selected' : '' }}>{{ $m }}</option>
+                                            @endfor
+                                        </select>
+                                        <span>min</span>
+                                    </div>
                                 </div>
                                 <div style="padding-bottom:8px; color:#888;">=</div>
                                 <div>
                                     <div style="font-size:13px; color:#555; margin-bottom:3px;">Ore totali</div>
-                                    <strong id="ore_tot_{{ $u->id }}" style="font-size:18px; display:inline-block; padding:6px 0;">{{ $num($u->oreTotali()) ?: '0' }}</strong>
+                                    <strong id="ore_tot_{{ $u->id }}" style="font-size:18px; display:inline-block; padding:6px 0;">{{ $fmtOre($u->oreTotali()) }}</strong>
                                 </div>
                                 <div style="border-left:1px solid #dde3f0; height:40px; margin:0 4px;"></div>
                                 <div>
@@ -494,7 +521,7 @@
                 {{-- TOTALI USCITA (solo fuori garanzia) --}}
                 @if($mostraImporti)
                     <div style="margin-top:12px; padding:8px 12px; background:#eef3ff; border-radius:6px;">
-                        Manodopera ({{ $num($u->oreTotali()) ?: '0' }} h x {{ $eur($u->tariffa_oraria) }}):
+                        Manodopera ({{ $fmtOre($u->oreTotali()) }} x {{ $eur($u->tariffa_oraria) }}/h):
                         <strong>{{ $eur($u->costoManodopera()) }}</strong>
                         &nbsp;+&nbsp; Diritto di chiamata: <strong>{{ $eur($u->diritto_chiamata) }}</strong>
                         &nbsp;+&nbsp; Materiali: <strong>{{ $eur($u->totaleMateriali()) }}</strong>
@@ -505,7 +532,7 @@
                     </div>
                 @else
                     <div style="margin-top:12px; color:#555;">
-                        Ore totali: <strong>{{ $num($u->oreTotali()) ?: '0' }}</strong>
+                        Tempo totale: <strong>{{ $fmtOre($u->oreTotali()) }}</strong>
                         (in garanzia: nessun importo da fatturare)
                     </div>
                 @endif
@@ -625,7 +652,7 @@ function toggleNuovoRicambio() {
     }
 }
 
-// Ore totali = operai x ore per operaio, aggiornate mentre scrivi
+// Tempo totale = operai x (ore + minuti per operaio), aggiornato mentre scrivi
 document.addEventListener('input', function (e) {
     if (!e.target.classList.contains('calc-ore')) {
         return;
@@ -634,9 +661,17 @@ document.addEventListener('input', function (e) {
     let id = e.target.dataset.uscita;
     let form = document.getElementById('form_uscita_' + id);
     let operai = parseFloat(form.querySelector('input[name="operai"]').value) || 0;
-    let ore = parseFloat(form.querySelector('input[name="ore"]').value) || 0;
-    let totale = Math.round(operai * ore * 100) / 100;
+    let h = parseFloat(form.querySelector('input[name="ore_h"]').value) || 0;
+    let m = parseFloat(form.querySelector('select[name="ore_m"]').value) || 0;
+    let minTot = Math.round(operai * (h * 60 + m));
+    let oreTot = Math.floor(minTot / 60);
+    let minRes = minTot % 60;
+    let testo = '0';
 
-    document.getElementById('ore_tot_' + id).textContent = String(totale).replace('.', ',');
+    if (minTot > 0) {
+        testo = (oreTot ? oreTot + ' h' : '') + (oreTot && minRes ? ' ' : '') + (minRes ? minRes + ' min' : '');
+    }
+
+    document.getElementById('ore_tot_' + id).textContent = testo;
 });
 </script>

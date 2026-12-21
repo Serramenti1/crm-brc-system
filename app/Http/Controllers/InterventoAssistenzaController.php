@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cliente;
+use App\Models\Commessa;
 use App\Models\ImpostazioneAssistenza;
 use App\Models\InterventoAssistenza;
 use App\Models\InterventoAssistenzaMateriale;
@@ -22,7 +24,7 @@ class InterventoAssistenzaController extends Controller
             abort(404);
         }
 
-        $interventi = InterventoAssistenza::with('ordine.commessa.cliente', 'righe', 'ricambi', 'uscite.materiali')
+        $interventi = InterventoAssistenza::with('ordine.commessa.cliente', 'commessaDiretta.cliente', 'righe', 'ricambi', 'uscite.materiali')
             ->where('stato', $stato)
             ->orderBy($stato === 'chiuso' ? 'updated_at' : 'data_segnalazione', $stato === 'chiuso' ? 'desc' : 'asc')
             ->orderBy('id')
@@ -37,7 +39,9 @@ class InterventoAssistenzaController extends Controller
             })->values();
         }
 
-        return view('assistenza.index', compact('interventi', 'stato'));
+        $clienti = Cliente::orderBy('cognome')->orderBy('nome')->get(['id', 'nome', 'cognome']);
+
+        return view('assistenza.index', compact('interventi', 'stato', 'clienti'));
     }
 
     // =====================================================
@@ -57,6 +61,104 @@ class InterventoAssistenzaController extends Controller
                 ];
             })->values()
         );
+    }
+
+    // =====================================================
+    // COMMESSE DI UN CLIENTE (per la finestra "Nuovo ticket")
+    // =====================================================
+    public function commesseCliente($id)
+    {
+        $commesse = Commessa::where('cliente_id', $id)->orderByDesc('id')->get();
+
+        $ordini = Ordine::with('righe')
+            ->whereIn('commessa_id', $commesse->pluck('id'))
+            ->where('stato', 'archiviato')
+            ->where('archivio_saldo_ricevuto', 1)
+            ->orderBy('id')
+            ->get()
+            ->groupBy('commessa_id');
+
+        return response()->json(
+            $commesse->map(function ($c) use ($ordini) {
+                return [
+                    'id' => $c->id,
+                    'titolo' => $c->titolo,
+                    'indirizzo' => trim(($c->indirizzo_lavoro ?? '') . (empty($c->citta_lavoro) ? '' : ' - ' . $c->citta_lavoro)),
+                    'ordini' => ($ordini[$c->id] ?? collect())->map(function ($o) {
+                        return [
+                            'id' => $o->id,
+                            'numero' => $o->numero,
+                            'righe' => $o->righe->map(fn ($r) => [
+                                'id' => $r->id,
+                                'descrizione' => $r->descrizione,
+                                'quantita' => $r->quantita,
+                            ])->values(),
+                        ];
+                    })->values(),
+                ];
+            })->values()
+        );
+    }
+
+    // =====================================================
+    // CREAZIONE TICKET DALLA PAGINA ASSISTENZA (cliente -> commessa)
+    // =====================================================
+    public function storeDaCommessa(Request $request)
+    {
+        $request->validate([
+            'commessa_id' => 'required|integer|exists:commesse,id',
+            'descrizione' => 'required|string|max:2000',
+            'in_garanzia' => 'required|in:0,1',
+            'ordine_id' => 'nullable|integer',
+            'righe' => 'nullable|array',
+            'righe.*' => 'integer',
+            'prodotti_testo' => 'nullable|string|max:1000',
+        ], [
+            'commessa_id.required' => 'Seleziona cliente e commessa.',
+            'descrizione.required' => 'Scrivi una descrizione del problema.',
+        ]);
+
+        $commessa = Commessa::findOrFail($request->commessa_id);
+        $righe = [];
+        $ordineId = null;
+
+        if ($request->filled('ordine_id')) {
+            $ordine = Ordine::with('righe')->findOrFail($request->ordine_id);
+
+            if ((int) $ordine->commessa_id !== (int) $commessa->id
+                || $ordine->stato !== 'archiviato'
+                || !$ordine->archivio_saldo_ricevuto) {
+                return redirect()->back()->withInput()->with('error', 'Ordine non valido per questa commessa.');
+            }
+
+            $idsValidi = $ordine->righe->pluck('id')->map(fn ($v) => (int) $v)->all();
+            $righe = array_values(array_intersect(array_map('intval', (array) $request->righe), $idsValidi));
+
+            if (empty($righe)) {
+                return redirect()->back()->withInput()->with('error', 'Seleziona almeno un prodotto dell\'ordine.');
+            }
+
+            $ordineId = $ordine->id;
+        } elseif (!trim((string) $request->prodotti_testo)) {
+            return redirect()->back()->withInput()->with('error', 'Scrivi a quali prodotti si riferisce il ticket.');
+        }
+
+        $intervento = InterventoAssistenza::create([
+            'ordine_id' => $ordineId,
+            'commessa_id' => $commessa->id,
+            'descrizione' => trim($request->descrizione),
+            'prodotti_testo' => $ordineId ? null : trim($request->prodotti_testo),
+            'in_garanzia' => (int) $request->in_garanzia === 1,
+            'data_segnalazione' => now()->toDateString(),
+            'stato' => 'aperto',
+        ]);
+
+        if ($righe) {
+            $intervento->righe()->sync($righe);
+        }
+
+        return redirect('/assistenza/' . $intervento->id)
+            ->with('success', 'Ticket di assistenza creato.');
     }
 
     // =====================================================
@@ -90,6 +192,7 @@ class InterventoAssistenzaController extends Controller
 
         $intervento = InterventoAssistenza::create([
             'ordine_id' => $ordine->id,
+            'commessa_id' => $ordine->commessa_id,
             'descrizione' => trim($request->descrizione),
             'in_garanzia' => (int) $request->in_garanzia === 1,
             'data_segnalazione' => now()->toDateString(),
@@ -109,6 +212,7 @@ class InterventoAssistenzaController extends Controller
     {
         $intervento = InterventoAssistenza::with(
             'ordine.commessa.cliente',
+            'commessaDiretta.cliente',
             'righe.fornitore',
             'ricambi',
             'uscite.materiali'
@@ -311,7 +415,8 @@ class InterventoAssistenzaController extends Controller
             'data_uscita' => 'required|date',
             'nota' => 'nullable|string|max:255',
             'operai' => 'nullable|integer|min:0|max:50',
-            'ore' => 'nullable|numeric|min:0|max:99',
+            'ore_h' => 'nullable|integer|min:0|max:99',
+            'ore_m' => 'nullable|integer|min:0|max:55',
             'tariffa_oraria' => 'nullable|numeric|min:0|max:9999',
             'diritto_chiamata' => 'nullable|numeric|min:0|max:99999',
             'pdf' => 'nullable|file|mimes:pdf|max:10240',
@@ -331,7 +436,8 @@ class InterventoAssistenzaController extends Controller
         $uscita->nota = $request->filled('nota') ? mb_substr(trim($request->nota), 0, 255) : null;
         $uscita->eseguita = $request->has('eseguita');
         $uscita->operai = (int) ($request->operai ?? 0);
-        $uscita->ore = (float) ($request->ore ?? 0);
+        // tempo per operaio: ore + minuti, salvato in ore decimali
+        $uscita->ore = round(((int) ($request->ore_h ?? 0)) + ((int) ($request->ore_m ?? 0)) / 60, 2);
         $uscita->tariffa_oraria = (float) ($request->tariffa_oraria ?? 0);
         $uscita->diritto_chiamata = (float) ($request->diritto_chiamata ?? 0);
 

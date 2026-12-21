@@ -141,3 +141,5 @@ Route::post('/assistenza/{id}/ricambi', [InterventoAssistenzaController::class, 
 Route::post('/assistenza/{id}/ricambi-salva', [InterventoAssistenzaController::class, 'salvaRicambi'])->whereNumber('id');
 Route::post('/assistenza/{id}/nessun-ricambio', [InterventoAssistenzaController::class, 'nessunRicambio'])->whereNumber('id');
 Route::post('/assistenza/ricambi/{ricambioId}/elimina', [InterventoAssistenzaController::class, 'eliminaRicambio'])->whereNumber('ricambioId');
+Route::get('/assistenza/cliente/{id}/commesse', [InterventoAssistenzaController::class, 'commesseCliente'])->whereNumber('id');
+Route::post('/assistenza', [InterventoAssistenzaController::class, 'storeDaCommessa']);

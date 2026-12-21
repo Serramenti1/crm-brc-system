@@ -10,6 +10,8 @@ class InterventoAssistenza extends Model
 
     protected $fillable = [
         'ordine_id',
+        'commessa_id',
+        'prodotti_testo',
         'descrizione',
         'in_garanzia',
         'data_segnalazione',
@@ -46,6 +48,17 @@ class InterventoAssistenza extends Model
     public function ordine()
     {
         return $this->belongsTo(Ordine::class, 'ordine_id');
+    }
+
+    public function commessaDiretta()
+    {
+        return $this->belongsTo(Commessa::class, 'commessa_id');
+    }
+
+    // Commessa del ticket: quella dell'ordine se c'è, altrimenti quella scelta a mano
+    public function commessaTicket()
+    {
+        return optional($this->ordine)->commessa ?? $this->commessaDiretta;
     }
 
     public function righe()

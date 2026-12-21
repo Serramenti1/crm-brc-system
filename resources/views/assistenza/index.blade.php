@@ -16,7 +16,11 @@
         </div>
     @endif
 
-    <h2 style="margin-bottom:10px;">{{ \App\Models\InterventoAssistenza::STATI[$stato] }}</h2>
+    <div style="display:flex; align-items:center; gap:16px; margin-bottom:10px; flex-wrap:wrap;">
+        <h2 style="margin:0;">{{ \App\Models\InterventoAssistenza::STATI[$stato] }}</h2>
+        <button type="button" class="btn btn-azione" style="width:auto; white-space:nowrap;"
+                onclick="apriNuovoTicket()">+ Nuovo ticket</button>
+    </div>
 
     <table class="tabella-lista">
         <thead>
@@ -35,8 +39,8 @@
         <tbody>
         @forelse($interventi as $i)
             @php
-                $cliente = optional(optional($i->ordine)->commessa)->cliente;
-                $commessa = optional($i->ordine)->commessa;
+                $commessa = $i->commessaTicket();
+                $cliente = optional($commessa)->cliente;
                 $prossima = $i->uscite->where('eseguita', false)->first();
             @endphp
             <tr>
@@ -57,6 +61,9 @@
                     @foreach($i->righe as $riga)
                         <div>{{ $riga->descrizione }}</div>
                     @endforeach
+                    @if($i->righe->isEmpty() && $i->prodotti_testo)
+                        <div>{{ \Illuminate\Support\Str::limit($i->prodotti_testo, 60) }}</div>
+                    @endif
                 </td>
                 <td>
                     @if($i->in_garanzia)
@@ -99,3 +106,5 @@
     </table>
 
 </div>
+
+@include('assistenza._modale_nuovo')
