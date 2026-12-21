@@ -122,12 +122,22 @@ Route::get('/assistenza', [InterventoAssistenzaController::class, 'index']);
 Route::get('/assistenza/stato/{stato}', [InterventoAssistenzaController::class, 'index']);
 Route::get('/assistenza/{id}', [InterventoAssistenzaController::class, 'show'])->whereNumber('id');
 
-Route::post('/assistenza/{id}/ricambi', [InterventoAssistenzaController::class, 'verificaRicambi'])->whereNumber('id');
-Route::post('/assistenza/{id}/ricambi-arrivati', [InterventoAssistenzaController::class, 'ricambiArrivati'])->whereNumber('id');
+
 Route::post('/assistenza/{id}/rivedi-ricambi', [InterventoAssistenzaController::class, 'rivediRicambi'])->whereNumber('id');
 Route::post('/assistenza/{id}/uscite', [InterventoAssistenzaController::class, 'aggiungiUscita'])->whereNumber('id');
-Route::post('/assistenza/{id}/uscite/aggiorna', [InterventoAssistenzaController::class, 'aggiornaUscite'])->whereNumber('id');
+
 Route::post('/assistenza/uscite/{uscitaId}/elimina', [InterventoAssistenzaController::class, 'eliminaUscita'])->whereNumber('uscitaId');
 Route::post('/assistenza/{id}/pagamento', [InterventoAssistenzaController::class, 'pagamento'])->whereNumber('id');
 Route::post('/assistenza/{id}/riapri', [InterventoAssistenzaController::class, 'riapri'])->whereNumber('id');
 Route::delete('/assistenza/{id}', [InterventoAssistenzaController::class, 'destroy'])->whereNumber('id');
+Route::post('/assistenza/uscite/{uscitaId}/salva', [InterventoAssistenzaController::class, 'salvaUscita'])->whereNumber('uscitaId');
+Route::post('/assistenza/uscite/{uscitaId}/elimina-pdf', [InterventoAssistenzaController::class, 'eliminaPdfUscita'])->whereNumber('uscitaId');
+Route::post('/assistenza/uscite/{uscitaId}/materiali', [InterventoAssistenzaController::class, 'aggiungiMateriale'])->whereNumber('uscitaId');
+Route::post('/assistenza/materiali/{id}/elimina', [InterventoAssistenzaController::class, 'eliminaMateriale'])->whereNumber('id');
+
+Route::get('/impostazioni/assistenza', [InterventoAssistenzaController::class, 'impostazioni']);
+Route::post('/impostazioni/assistenza', [InterventoAssistenzaController::class, 'salvaImpostazioni']);
+Route::post('/assistenza/{id}/ricambi', [InterventoAssistenzaController::class, 'aggiungiRicambio'])->whereNumber('id');
+Route::post('/assistenza/{id}/ricambi-salva', [InterventoAssistenzaController::class, 'salvaRicambi'])->whereNumber('id');
+Route::post('/assistenza/{id}/nessun-ricambio', [InterventoAssistenzaController::class, 'nessunRicambio'])->whereNumber('id');
+Route::post('/assistenza/ricambi/{ricambioId}/elimina', [InterventoAssistenzaController::class, 'eliminaRicambio'])->whereNumber('ricambioId');

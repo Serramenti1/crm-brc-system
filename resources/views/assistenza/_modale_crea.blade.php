@@ -29,13 +29,13 @@
                         <div style="margin-top:12px;">
                 <strong>Garanzia</strong>
                 <div style="display:flex; gap:24px; margin-top:6px;">
-                    <label style="display:inline-flex; align-items:center; gap:6px; width:auto; margin:0; font-weight:normal; cursor:pointer;">
-                        <input type="radio" name="in_garanzia" value="1" checked style="width:auto; margin:0;">
-                        In garanzia
+                                        <label style="display:inline-flex; align-items:center; gap:6px; width:auto; margin:0; font-weight:normal; cursor:pointer;">
+                        <input type="radio" name="in_garanzia" value="0" checked style="width:auto; margin:0;">
+                        A pagamento
                     </label>
                     <label style="display:inline-flex; align-items:center; gap:6px; width:auto; margin:0; font-weight:normal; cursor:pointer;">
-                        <input type="radio" name="in_garanzia" value="0" style="width:auto; margin:0;">
-                        Fuori garanzia (a pagamento)
+                        <input type="radio" name="in_garanzia" value="1" style="width:auto; margin:0;">
+                        In garanzia
                     </label>
                 </div>
             </div>

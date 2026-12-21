@@ -13,6 +13,7 @@ class InterventoAssistenza extends Model
         'descrizione',
         'in_garanzia',
         'data_segnalazione',
+        'nessun_ricambio',
         'ricambi_verificati',
         'servono_ricambi',
         'note_ricambi',
@@ -25,6 +26,7 @@ class InterventoAssistenza extends Model
     protected $casts = [
         'in_garanzia' => 'boolean',
         'data_segnalazione' => 'date',
+        'nessun_ricambio' => 'boolean',
         'ricambi_verificati' => 'boolean',
         'servono_ricambi' => 'boolean',
         'ricambi_arrivati' => 'boolean',
@@ -56,6 +58,11 @@ class InterventoAssistenza extends Model
         );
     }
 
+    public function ricambi()
+    {
+        return $this->hasMany(InterventoAssistenzaRicambio::class, 'intervento_id')->orderBy('id');
+    }
+
     public function uscite()
     {
         return $this->hasMany(InterventoAssistenzaUscita::class, 'intervento_id')
@@ -63,19 +70,72 @@ class InterventoAssistenza extends Model
             ->orderBy('id');
     }
 
+    // Esiste almeno un'uscita di tipo intervento (da qui l'elenco ricambi e' bloccato)
+    public function haInterventi(): bool
+    {
+        return $this->uscite()->where('tipo', 'intervento')->exists();
+    }
+
     /**
-     * Lo stato deriva sempre dai flag e dalle uscite:
+     * Fase ricambi, calcolata dall'elenco:
+     *  - 'da_ordinare'  : nessun ricambio e nessuna conferma, oppure qualche ricambio non ordinato
+     *  - 'in_attesa'    : tutti ordinati, qualcuno non arrivato
+     *  - 'completa'     : nessun ricambio necessario, oppure tutti arrivati
+     */
+    public function faseRicambi(): string
+    {
+        $ricambi = $this->ricambi()->get();
+
+        if ($ricambi->isEmpty()) {
+            return $this->nessun_ricambio ? 'completa' : 'da_ordinare';
+        }
+
+        if ($ricambi->contains(fn ($r) => !$r->ordinato)) {
+            return 'da_ordinare';
+        }
+
+        if ($ricambi->contains(fn ($r) => !$r->arrivato)) {
+            return 'in_attesa';
+        }
+
+        return 'completa';
+    }
+
+    public function ricambiOk(): bool
+    {
+        return $this->faseRicambi() === 'completa';
+    }
+
+    public function totaleRicambi(): float
+    {
+        return round((float) $this->ricambi->sum(fn ($r) => $r->totaleCliente()), 2);
+    }
+
+    // Importo calcolato = ricambi + somma delle uscite. Richiede ricambi e uscite.materiali caricati.
+    public function importoTotale(): float
+    {
+        return round(
+            $this->totaleRicambi() + (float) $this->uscite->sum(fn ($u) => $u->totale()),
+            2
+        );
+    }
+
+    /**
+     * Lo stato deriva sempre dall'elenco ricambi, dai flag e dalle uscite:
      * togliendo una spunta o eliminando un'uscita il ticket torna indietro da solo.
+     * I sopralluoghi non contano come "intervento": servono solo a decidere i ricambi.
      */
     public function ricalcolaStato(): void
     {
         $uscite = $this->uscite()->get();
+        $interventi = $uscite->where('tipo', 'intervento');
+        $fase = $this->faseRicambi();
 
-        if (!$this->ricambi_verificati) {
+        if ($fase === 'da_ordinare') {
             $stato = 'aperto';
-        } elseif ($this->servono_ricambi && !$this->ricambi_arrivati) {
+        } elseif ($fase === 'in_attesa') {
             $stato = 'attesa_ricambi';
-        } elseif ($uscite->isEmpty()) {
+        } elseif ($interventi->isEmpty()) {
             $stato = 'da_programmare';
         } elseif ($uscite->contains(fn ($u) => !$u->eseguita)) {
             $stato = 'programmato';

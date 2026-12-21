@@ -284,6 +284,9 @@
     <a href="/impostazioni/importa-clienti" class="btn {{ request()->is('impostazioni/importa-clienti*') ? 'active' : '' }}">
         Importa clienti Excel
     </a>
+        <a href="/impostazioni/assistenza" class="btn {{ request()->is('impostazioni/assistenza*') ? 'active' : '' }}">
+        Assistenza
+    </a>
     <a href="/impostazioni/backup" class="btn {{ request()->is('impostazioni/backup*') ? 'active' : '' }}">
         Backup
     </a>

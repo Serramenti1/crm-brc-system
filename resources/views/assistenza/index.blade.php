@@ -67,12 +67,17 @@
                 </td>
                 <td>{{ $i->data_segnalazione->format('d/m/Y') }}</td>
                 <td>
-                    @if($i->stato == 'attesa_ricambi' && $i->note_ricambi)
-                        Ricambi: {{ $i->note_ricambi }}
+                    @if($i->stato == 'aperto' && $i->ricambi->isNotEmpty())
+                        Ricambi ordinati: {{ $i->ricambi->where('ordinato', true)->count() }} di {{ $i->ricambi->count() }}
+                    @elseif($i->stato == 'aperto' && $i->uscite->where('tipo', 'sopralluogo')->where('eseguita', false)->isNotEmpty())
+                        <strong>Sopralluogo: {{ $i->uscite->where('tipo', 'sopralluogo')->where('eseguita', false)->first()->data_uscita->format('d/m/Y') }}</strong>
+                    @elseif($i->stato == 'attesa_ricambi')
+                        Ricambi arrivati: {{ $i->ricambi->where('arrivato', true)->count() }} di {{ $i->ricambi->count() }}
                     @elseif($i->stato == 'programmato' && $prossima)
                         <strong>Uscita: {{ $prossima->data_uscita->format('d/m/Y') }}</strong>
                     @elseif($i->stato == 'attesa_saldo')
                         {{ $i->fattura_emessa ? 'Fattura emessa, saldo da ricevere' : 'Fattura da emettere' }}
+                        - {{ number_format($i->importoTotale(), 2, ',', '.') }} €
                     @else
                         {{ \Illuminate\Support\Str::limit($i->descrizione, 60) }}
                     @endif
